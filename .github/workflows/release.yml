@@ -1,6 +1,5 @@
 name: Publier une version
 
-# Pour publier une version :  git tag v1.1.0  puis  git push origin v1.1.0
 on:
   push:
     tags: ["v*"]
@@ -47,7 +46,6 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
-      # ── Windows ──
       - name: Application Windows
         if: runner.os == 'Windows'
         working-directory: backend
@@ -62,7 +60,6 @@ jobs:
           $f = "release\GRH-Setup-$env:VERSION.exe"
           "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  GRH-Setup-$env:VERSION.exe" | Out-File -Encoding ascii "$f.sha256"
 
-      # ── macOS ──
       - name: Application macOS
         if: runner.os == 'macOS'
         working-directory: backend
