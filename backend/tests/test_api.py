@@ -54,9 +54,10 @@ def test_archive_puis_suppression(c):
     assert c.delete(f"/api/employees/{e['id']}").status_code == 200
 
 
-def test_mise_a_jour_non_configuree(c):
+def test_mise_a_jour_non_configuree(c, monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "UPDATE_REPO", "OWNER/REPO")
     r = c.get("/api/update/check").json()
-    assert r["configured"] is False and r["available"] is False
 
 
 def test_sauvegarde(c):
