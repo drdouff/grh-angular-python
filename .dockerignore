@@ -1,0 +1,9 @@
+**/node_modules
+**/.venv
+**/dist
+**/__pycache__
+frontend/.angular
+backend/tests
+backend/static
+.git
+release

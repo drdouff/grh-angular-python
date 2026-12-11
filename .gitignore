@@ -1,0 +1,8 @@
+node_modules
+dist
+release
+stage
+.venv
+__pycache__
+*.bak
+.angular

@@ -1,0 +1,85 @@
+name: Publier une version
+
+# Pour publier une version :  git tag v1.1.0  puis  git push origin v1.1.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+
+      - name: Numéro de version et dépôt de mise à jour
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "__version__ = \"$VERSION\"" > backend/app/version.py
+          sed -i.bak "s#\"OWNER/REPO\"#\"${GITHUB_REPOSITORY}\"#" backend/app/config.py
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Interface Angular
+        shell: bash
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build
+          rm -rf ../backend/static
+          cp -R dist/frontend/browser ../backend/static
+
+      - name: Dépendances Python
+        working-directory: backend
+        run: pip install -r requirements-dev.txt
+
+      - name: Tests
+        working-directory: backend
+        run: python -m pytest -q
+
+      # ── Windows ──
+      - name: Application Windows
+        if: runner.os == 'Windows'
+        working-directory: backend
+        run: pyinstaller --noconfirm --windowed --name GRH --collect-submodules uvicorn --add-data "static;static" desktop.py
+
+      - name: Installateur Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:VERSION" installer\grh.iss
+          $f = "release\GRH-Setup-$env:VERSION.exe"
+          "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  GRH-Setup-$env:VERSION.exe" | Out-File -Encoding ascii "$f.sha256"
+
+      # ── macOS ──
+      - name: Application macOS
+        if: runner.os == 'macOS'
+        working-directory: backend
+        run: pyinstaller --noconfirm --windowed --name GRH --collect-submodules uvicorn --add-data "static:static" desktop.py
+
+      - name: Image disque macOS
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release stage
+          cp -R backend/dist/GRH.app stage/
+          ln -s /Applications stage/Applications
+          F="release/GRH-$VERSION-mac-arm64.dmg"
+          hdiutil create -volname GRH -srcfolder stage -ov -format UDZO "$F"
+          echo "$(shasum -a 256 "$F" | cut -d' ' -f1)  $(basename "$F")" > "$F.sha256"
+
+      - name: Publier
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*
+          generate_release_notes: true

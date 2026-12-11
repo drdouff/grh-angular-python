@@ -1,0 +1,49 @@
+@if (!api.loaded()) {
+  <div class="loading muted">Chargement…</div>
+} @else if (!api.user()) {
+  <app-login />
+} @else {
+<div class="shell">
+  <aside class="side">
+    <div class="brand">GRH</div>
+    <nav>
+      <a routerLink="/tableau-de-bord" routerLinkActive="on">Tableau de bord</a>
+      <a routerLink="/employes" routerLinkActive="on">Employés</a>
+      <a routerLink="/contrats" routerLinkActive="on">Contrats</a>
+      <a routerLink="/conges" routerLinkActive="on">Congés et permissions</a>
+      <a routerLink="/rapports" routerLinkActive="on">Rapports</a>
+      @if (api.isAdmin()) { <a routerLink="/utilisateurs" routerLinkActive="on">Utilisateurs</a> }
+    </nav>
+    <div class="foot">
+      <div><strong>{{ api.user()?.full_name }}</strong><br /><span class="muted">{{ api.user()?.role_label }}</span></div>
+      <a class="lnk" routerLink="/compte">Mon compte</a>
+      <button class="upd" (click)="api.logout()">Se déconnecter</button>
+      @if (api.desktop() && api.isAdmin()) {
+        <button class="upd" [class.hot]="update()?.available" [disabled]="busy()" (click)="update()?.available ? showUpdate.set(true) : check()">
+          {{ update()?.available ? 'Mise à jour disponible' : 'Mise à jour' }}
+        </button>
+      }
+      <div class="muted">Version {{ version() }}</div>
+    </div>
+  </aside>
+  <main><router-outlet /></main>
+</div>
+}
+
+@if (showUpdate() && update(); as u) {
+  <div class="back">
+    <div class="card modal">
+      <h3>Nouvelle version {{ u.latest }}</h3>
+      <p class="muted">Version actuelle : {{ u.current }}. Vos données sont conservées et une sauvegarde est faite avant l’installation.</p>
+      @if (u.notes) { <pre class="notes">{{ u.notes }}</pre> }
+      <div class="row end">
+        <button class="ghost" (click)="showUpdate.set(false)" [disabled]="busy()">Plus tard</button>
+        <button class="primary" (click)="install()" [disabled]="busy()">{{ busy() ? 'Téléchargement…' : 'Installer maintenant' }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+<div class="toasts">
+  @for (t of api.toasts(); track t.id) { <div class="toast" [class.err]="t.error">{{ t.text }}</div> }
+</div>

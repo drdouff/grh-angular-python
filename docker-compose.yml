@@ -1,0 +1,14 @@
+# Démarrer :  docker compose up -d --build     puis ouvrir http://localhost:8000
+# Les données (base SQLite + sauvegardes) sont dans le volume « grh-data ».
+services:
+  grh:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      GRH_SECURE_COOKIES: "0"   # mettre "1" dès que le site est servi en HTTPS
+    volumes:
+      - grh-data:/data
+volumes:
+  grh-data:
